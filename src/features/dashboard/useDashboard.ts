@@ -11,10 +11,17 @@ async function fetchDashboard(range: string = '7d'): Promise<DashboardData> {
     await sleep(600)
     return mockDashboardData
   }
-  const res = await apiClient.get<{ data: DashboardData }>(
-    `${ENDPOINTS.ADMIN_DASHBOARD}?range=${range}`
-  )
-  return res.data.data
+  const [dashboard, posts] = await Promise.all([
+    apiClient.get<{ data: DashboardData }>(`${ENDPOINTS.ADMIN_DASHBOARD}?range=${range}`),
+    apiClient.get<{ data: { total: number } }>(ENDPOINTS.ADMIN_POSTS, { params: { page: 1, limit: 1 } })
+      .then((res) => res.data.data.total).catch(() => null),
+  ])
+  const data = dashboard.data.data
+  return {
+    ...data,
+    stats: { ...data.stats, totalPosts: posts },
+    unavailableServices: posts === null ? data.unavailableServices : data.unavailableServices?.filter((service) => service !== 'community'),
+  }
 }
 
 export function useDashboard(range: string = '7d') {

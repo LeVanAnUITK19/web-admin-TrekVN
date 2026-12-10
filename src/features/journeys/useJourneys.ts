@@ -19,6 +19,8 @@ export interface JourneyStatistics {
 export interface Journey {
   id: string
   userId: string
+  userName?: string | null
+  userEmail?: string | null
   trekkingPlaceId: string
   placeName: string | null
   trekkingRouteId: string
@@ -45,6 +47,9 @@ export interface JourneyListParams {
   search?: string
   userId?: string
   status?: Journey['status'] | ''
+  createdFrom?: string
+  createdTo?: string
+  sortOrder?: 'asc' | 'desc'
 }
 
 // ─── Mock data (minimal — journeys are read-only, no heavy mock needed) ───────
@@ -119,6 +124,9 @@ async function fetchJourneys(
     }
     if (params.userId) result = result.filter((j) => j.userId === params.userId)
     if (params.status) result = result.filter((j) => j.status === params.status)
+    if (params.createdFrom) result = result.filter((j) => j.createdAt.slice(0, 10) >= params.createdFrom!)
+    if (params.createdTo) result = result.filter((j) => j.createdAt.slice(0, 10) <= params.createdTo!)
+    result.sort((a, b) => (params.sortOrder === 'asc' ? 1 : -1) * a.createdAt.localeCompare(b.createdAt))
     const total = result.length
     const page = params.page ?? 1
     const limit = params.limit ?? DEFAULT_PAGE_SIZE
@@ -176,6 +184,7 @@ export function useJourneyFilters() {
     limit: DEFAULT_PAGE_SIZE,
     search: '',
     status: '',
+    sortOrder: 'desc',
   })
   return {
     params,
@@ -183,6 +192,9 @@ export function useJourneyFilters() {
     setStatus: (status: JourneyListParams['status']) =>
       setParams((p) => ({ ...p, status, page: 1 })),
     setUserId: (userId: string) => setParams((p) => ({ ...p, userId, page: 1 })),
+    setCreatedFrom: (createdFrom: string) => setParams((p) => ({ ...p, createdFrom, page: 1 })),
+    setCreatedTo: (createdTo: string) => setParams((p) => ({ ...p, createdTo, page: 1 })),
+    setSortOrder: (sortOrder: 'asc' | 'desc') => setParams((p) => ({ ...p, sortOrder, page: 1 })),
     setPage: (page: number) => setParams((p) => ({ ...p, page })),
   }
 }

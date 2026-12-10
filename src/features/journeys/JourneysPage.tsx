@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { useJourneys, useJourneyFilters } from './useJourneys'
 import type { Journey } from './useJourneys'
 import { JourneyDetailDrawer } from './JourneyDetailDrawer'
+import { JourneyOwner } from './JourneyOwner'
 import { formatDate, formatNumber } from '@/lib/utils'
 
 const JOURNEY_STATUS_LABELS: Record<string, string> = {
@@ -30,7 +31,7 @@ const JOURNEY_STATUS_MAP: Record<string, string> = {
 }
 
 export default function JourneysPage() {
-  const { params, setSearch, setStatus, setUserId, setPage } = useJourneyFilters()
+  const { params, setSearch, setStatus, setUserId, setCreatedFrom, setCreatedTo, setSortOrder, setPage } = useJourneyFilters()
   const { data, isLoading, isFetching, isError, refetch } = useJourneys(params)
   const [selectedId, setSelectedId] = useState('')
 
@@ -67,6 +68,16 @@ export default function JourneysPage() {
         <input aria-label="ID người dùng" value={params.userId ?? ''}
           onChange={(e) => setUserId(e.target.value.trim())} placeholder="Lọc theo ID người dùng"
           className="px-3 py-2 text-sm border border-border rounded-md bg-background" />
+        <label className="text-sm text-muted-foreground">Tạo từ <input aria-label="Tạo từ ngày" type="date" value={params.createdFrom ?? ''}
+          max={params.createdTo || undefined} onChange={(e) => setCreatedFrom(e.target.value)}
+          className="ml-1 px-2 py-2 border border-border rounded-md bg-background" /></label>
+        <label className="text-sm text-muted-foreground">Đến <input aria-label="Tạo đến ngày" type="date" value={params.createdTo ?? ''}
+          min={params.createdFrom || undefined} onChange={(e) => setCreatedTo(e.target.value)}
+          className="ml-1 px-2 py-2 border border-border rounded-md bg-background" /></label>
+        <select aria-label="Sắp xếp ngày tạo" value={params.sortOrder} onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
+          className="px-3 py-2 text-sm border border-border rounded-md bg-background">
+          <option value="desc">Mới tạo trước</option><option value="asc">Cũ tạo trước</option>
+        </select>
       </div>
       <p className="text-xs text-muted-foreground">Tự cập nhật mỗi 10 giây khi đang mở màn hình.</p>
 
@@ -90,7 +101,7 @@ export default function JourneysPage() {
                   <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Địa điểm</th>
                   <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Thống kê</th>
                   <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Trạng thái</th>
-                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Ngày</th>
+                  <th className="text-left px-4 py-3 text-xs font-medium text-muted-foreground">Ngày tạo</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -98,7 +109,7 @@ export default function JourneysPage() {
                   <tr key={j.id} className="hover:bg-muted/20 transition-colors">
                     <td className="px-4 py-3">
                       <button onClick={() => setSelectedId(j.id)} className="font-medium text-primary hover:underline text-left">{j.name}</button>
-                      <p className="text-xs text-muted-foreground">User: {j.userId}</p>
+                      <JourneyOwner userId={j.userId} userName={j.userName} userEmail={j.userEmail} />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
@@ -130,7 +141,7 @@ export default function JourneysPage() {
                       />
                     </td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {formatDate(j.startedAt ?? j.plannedStartAt ?? j.createdAt)}
+                      {formatDate(j.createdAt)}
                     </td>
                   </tr>
                 ))}

@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { formatDateTime } from '@/lib/utils'
 import { useJourney } from './useJourneys'
+import { JourneyOwner } from './JourneyOwner'
 
 const labels = { PLANNED: 'Dự kiến', ACTIVE: 'Đang đi', PAUSED: 'Tạm dừng', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' }
 
@@ -21,7 +22,8 @@ export function JourneyDetailDrawer({ id, onClose }: { id: string; onClose: () =
         {isLoading ? <p>Đang tải hành trình...</p> : isError ? <ErrorState retry={() => void refetch()} /> : journey && <>
           <h2 className="font-semibold">{journey.name}</h2>
           <dl className="grid grid-cols-2 gap-3 text-sm">
-            <dt>Người dùng</dt><dd className="break-all">{journey.userId}</dd>
+            <dt>Người dùng</dt><dd><JourneyOwner userId={journey.userId} userName={journey.userName} userEmail={journey.userEmail} detailed /></dd>
+            <dt>Ngày tạo</dt><dd>{date(journey.createdAt)}</dd>
             <dt>Địa điểm</dt><dd>{journey.placeName ?? 'Không còn khả dụng'}</dd>
             <dt>Tuyến đường</dt><dd>{journey.routeName ?? 'Không còn khả dụng'}</dd>
             <dt>Trạng thái</dt><dd>{labels[journey.status]}</dd>

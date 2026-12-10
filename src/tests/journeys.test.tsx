@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { PropsWithChildren } from 'react'
@@ -23,13 +23,26 @@ function wrapper({ children }: PropsWithChildren) {
   return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>
 }
 beforeEach(() => {
-  vi.mocked(apiClient.get).mockImplementation(async (path) => ({ data: { data: path.endsWith('/j1') ? journey : {
+  vi.mocked(apiClient.get).mockImplementation(async (path) => ({ data: { data: path === '/admin/users/u1'
+    ? { id: 'u1', name: 'Ngọc Lan', email: 'lan@example.com' }
+    : path.endsWith('/j1') ? journey : {
     data: [journey], total: 1, page: 1, limit: 20, totalPages: 1,
   } } }))
 })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks() })
 
 describe('admin journeys', () => {
+  it('shows the owner and creation date, and sends date filters and ordering to the API', async () => {
+    render(<JourneysPage />, { wrapper })
+    expect(await screen.findByText('Ngọc Lan')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Ngày tạo' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Tạo từ ngày'), { target: { value: '2026-10-01' } })
+    fireEvent.change(screen.getByLabelText('Tạo đến ngày'), { target: { value: '2026-10-31' } })
+    fireEvent.change(screen.getByLabelText('Sắp xếp ngày tạo'), { target: { value: 'asc' } })
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/admin/trekking/journeys', {
+      params: expect.objectContaining({ createdFrom: '2026-10-01', createdTo: '2026-10-31', sortOrder: 'asc' }),
+    }))
+  })
   it('loads planned journeys with missing statistics and opens populated details via the mounted API', async () => {
     const user = userEvent.setup()
     render(<JourneysPage />, { wrapper })
