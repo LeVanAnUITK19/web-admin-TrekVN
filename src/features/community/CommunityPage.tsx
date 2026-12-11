@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import * as Tabs from '@radix-ui/react-tabs'
 import { Eye, EyeOff, Trash2, RotateCcw, RefreshCw, MessageSquare, Image as ImageIcon, Lock, Globe, X } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/common/PageHeader'
 import { SearchInput } from '@/components/ui/SearchInput'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -91,6 +91,12 @@ function PostDetail({ id, onClose, choose }: { id: string | null; onClose: () =>
 }
 
 export default function CommunityPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const authorId = searchParams.get('authorId') ?? ''
+  const setAuthorId = (value: string) => {
+    setSearchParams(value ? { authorId: value } : {})
+    setPage(1)
+  }
   const [social, setSocial] = useState(false)
   const [tab, setTab] = useState<CommunityEntity>('posts')
   const [search, setSearch] = useState(''), [debounced, setDebounced] = useState('')
@@ -101,6 +107,7 @@ export default function CommunityPage() {
   useEffect(() => { const timer = setTimeout(() => { setDebounced(search.trim()); setPage(1) }, 350); return () => clearTimeout(timer) }, [search])
   const params: CommunityListParams = { page, limit: DEFAULT_PAGE_SIZE,
     ...(debounced ? { search: debounced } : {}), ...(status ? { status } : {}),
+    ...(authorId ? { authorId } : {}),
     ...(tab === 'posts' && visibility ? { visibility: visibility as Post['visibility'] } : {}),
     ...(tab === 'posts' && type ? { type: type as Post['type'] } : {}),
   }
@@ -128,6 +135,8 @@ export default function CommunityPage() {
     <div className="border rounded-xl bg-white p-4 mb-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SearchInput value={search} onChange={setSearch} placeholder="Tìm nội dung hoặc ID…" className="lg:col-span-1" />
+        <input aria-label="ID tác giả" value={authorId} onChange={(e) => setAuthorId(e.target.value.trim())}
+          placeholder="Lọc theo ID tác giả" className={inputClass} />
         <label className="sr-only" htmlFor="community-status">Trạng thái</label>
         <select id="community-status" aria-label="Trạng thái" className={inputClass} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
           <option value="">Tất cả trạng thái</option>{Object.entries(statusLabels).map(([v, label]) => <option value={v} key={v}>{label}</option>)}</select>
@@ -137,7 +146,7 @@ export default function CommunityPage() {
         </>}
       </div>
       <div className="flex justify-between gap-3 mt-3 text-xs text-muted-foreground"><span>{data ? `${data.total} ${tab === 'posts' ? 'bài viết' : 'bình luận'} phù hợp` : 'Đang lấy dữ liệu từ cộng đồng…'}</span>
-        {(search || status || visibility || type) && <button className="text-primary" onClick={reset}>Xóa bộ lọc</button>}</div>
+        {(search || status || visibility || type || authorId) && <button className="text-primary" onClick={() => { reset(); setAuthorId('') }}>Xóa bộ lọc</button>}</div>
     </div>
     {query.isPending ? <div className="data-table-container p-5"><TableSkeleton /></div>
       : query.isError ? <ErrorState title="Không tải được nội dung cộng đồng" description={communityError(query.error)} retry={() => void query.refetch()} />

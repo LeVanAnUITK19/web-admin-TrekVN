@@ -11,6 +11,7 @@ export const ENDPOINTS = {
   // Users
   ADMIN_USERS: '/admin/users',
   ADMIN_USER: (id: string) => `/admin/users/${id}`,
+  ADMIN_USER_LOGIN_HISTORY: (id: string) => `/admin/users/${id}/login-history`,
   ADMIN_USER_BLOCK: (id: string) => `/admin/users/${id}/block`,
   ADMIN_USER_UNBLOCK: (id: string) => `/admin/users/${id}/unblock`,
   ADMIN_USER_RANK_PROFILE: (id: string) => `/admin/users/${id}/rank-profile`,
@@ -54,6 +55,7 @@ export const ENDPOINTS = {
 
   // Community
   ADMIN_POSTS: '/admin/community/posts',
+  ADMIN_COMMUNITY_USER_SUMMARY: (id: string) => `/admin/community/users/${id}/summary`,
   ADMIN_POST: (id: string) => `/admin/community/posts/${id}`,
   ADMIN_POST_HIDE: (id: string) => `/admin/community/posts/${id}/hide`,
   ADMIN_POST_PUBLISH: (id: string) => `/admin/community/posts/${id}/publish`,

@@ -156,10 +156,11 @@ async function fetchJourney(id: string): Promise<Journey> {
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 
-export function useJourneys(params: JourneyListParams) {
+export function useJourneys(params: JourneyListParams, enabled = true) {
   return useQuery({
     queryKey: ['journeys', params],
     queryFn: () => fetchJourneys(params),
+    enabled,
     placeholderData: (p) => p,
     staleTime: 0,
     refetchInterval: 10_000,

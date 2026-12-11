@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import type { PropsWithChildren } from 'react'
 import apiClient from '@/services/api/client'
@@ -43,6 +44,20 @@ it('maps items/postId/counters from the actual community contract', async () => 
   await waitFor(() => expect(result.current.isSuccess).toBe(true))
   expect(apiClient.get).toHaveBeenCalledWith('/admin/community/posts', expect.objectContaining({ params: { page: 1, limit: 20 } }))
   expect(result.current.data?.data[0]).toMatchObject({ id: 'post-1', author: { name: 'Ngọc Lan' }, likesCount: 7, commentsCount: 3, visibility: 'PRIVATE' })
+})
+
+it('opens community content filtered to the user selected in admin', async () => {
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={['/community?authorId=user-1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><CommunityPage /></MemoryRouter>
+  </QueryClientProvider>)
+  await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/admin/community/posts', expect.objectContaining({
+    params: expect.objectContaining({ authorId: 'user-1', page: 1 }),
+  })))
+  expect(screen.getByLabelText('ID tác giả')).toHaveValue('user-1')
+  await userEvent.setup().click(screen.getByRole('tab', { name: 'Bình luận' }))
+  await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/admin/community/comments', expect.objectContaining({
+    params: expect.objectContaining({ authorId: 'user-1' }),
+  })))
 })
 
 it('only fetches the active tab, removes unrelated review mocks, and filters server data', async () => {
